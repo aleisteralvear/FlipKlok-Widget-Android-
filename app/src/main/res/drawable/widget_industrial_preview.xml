@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Brushed steel outer bezel -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#BDC3CC"
+                android:centerColor="#8E95A0"
+                android:endColor="#636973" />
+            <corners android:radius="14dp" />
+            <stroke
+                android:width="2dp"
+                android:color="#3A3E46" />
+        </shape>
+    </item>
+
+    <!-- Inner dark recessed clock bay -->
+    <item
+        android:left="28dp"
+        android:top="14dp"
+        android:right="28dp"
+        android:bottom="28dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#08090C" />
+            <corners android:radius="8dp" />
+            <stroke
+                android:width="1.5dp"
+                android:color="#494E57" />
+        </shape>
+    </item>
+
+    <!-- Riveted bottom nameplate strip -->
+    <item
+        android:left="48dp"
+        android:right="48dp"
+        android:bottom="5dp"
+        android:gravity="bottom">
+        <shape android:shape="rectangle">
+            <size android:height="16dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#9AA0AA"
+                android:endColor="#666C75" />
+            <corners android:radius="4dp" />
+            <stroke
+                android:width="1dp"
+                android:color="#2E323A" />
+        </shape>
+    </item>
+</layer-list>

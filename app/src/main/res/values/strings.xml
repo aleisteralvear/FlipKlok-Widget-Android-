@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Panasonic Flip</string>
+    <string name="widget_description">Panasonic retro flip clock with dual radio tuner gauges and weather.</string>
+    <string name="widget_clock_name">Panasonic Flip Clock (Wood)</string>
+    <string name="widget_clock_description">Upper retro flip clock encased in natural walnut wood. Tap to set alarm.</string>
+    <string name="widget_industrial_name">Panasonic Flip (Industrial)</string>
+    <string name="widget_industrial_description">Brushed steel industrial flip clock with corner screws, side louvers, and riveted date plate. Tap to set alarm.</string>
+</resources>
+

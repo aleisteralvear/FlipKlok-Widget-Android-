@@ -1,0 +1,6 @@
+{
+  "name": "Panasonic Flip",
+  "description": "Retro Panasonic flip clock widget with smooth transition animations, location, temperature, textual weather, and precipitation chance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
