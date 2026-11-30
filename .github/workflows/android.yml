@@ -1,0 +1,124 @@
+name: Android CI & APK Release
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test & Build PanasonicFlip.apk
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up writable Android SDK & accept licenses
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC_SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          WRITABLE_SDK="$HOME/android-sdk"
+
+          mkdir -p \
+            "$WRITABLE_SDK/cmdline-tools" \
+            "$WRITABLE_SDK/licenses" \
+            "$WRITABLE_SDK/platforms" \
+            "$WRITABLE_SDK/build-tools" \
+            "$WRITABLE_SDK/platform-tools"
+
+          if [ -d "$SRC_SDK/cmdline-tools" ]; then
+            cp -r "$SRC_SDK/cmdline-tools/." "$WRITABLE_SDK/cmdline-tools/"
+          fi
+          if [ -d "$SRC_SDK/licenses" ]; then
+            cp -rn "$SRC_SDK/licenses/." "$WRITABLE_SDK/licenses/" 2>/dev/null || true
+          fi
+
+          SDKMANAGER=""
+          if [ -x "$WRITABLE_SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$WRITABLE_SDK/cmdline-tools/latest/bin/sdkmanager"
+          else
+            SDKMANAGER="$(find "$WRITABLE_SDK/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | head -n 1 || true)"
+          fi
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found under $WRITABLE_SDK/cmdline-tools" >&2
+            exit 1
+          fi
+
+          echo "ANDROID_HOME=$WRITABLE_SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$WRITABLE_SDK" >> "$GITHUB_ENV"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "$WRITABLE_SDK/platform-tools" >> "$GITHUB_PATH"
+
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$WRITABLE_SDK" --licenses >/dev/null
+          set -o pipefail
+
+          "$SDKMANAGER" --sdk_root="$WRITABLE_SDK" \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.0.0"
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Prepare debug keystore & env fallback
+        run: |
+          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          fi
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            cp .env.example .env
+          fi
+
+      - name: Run unit & Robolectric tests
+        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Assemble signed Debug APK
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Package PanasonicFlip.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk PanasonicFlip.apk
+
+      - name: Upload workflow artifact backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: PanasonicFlip-APK
+          path: PanasonicFlip.apk
+          retention-days: 30
+
+      - name: Publish direct APK download on GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          NOTES="Latest debug APK built from commit \`${SHORT_SHA}\`. Tap **PanasonicFlip.apk** below to download and install directly on your Android phone."
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest PanasonicFlip.apk --clobber
+            gh release edit latest --title "Panasonic Flip (Latest APK)" --notes "$NOTES"
+          else
+            gh release create latest PanasonicFlip.apk \
+              --title "Panasonic Flip (Latest APK)" \
+              --notes "$NOTES"
+          fi
+          echo "### Direct Android Download Link" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://github.com/${{ github.repository }}/releases/latest/download/PanasonicFlip.apk" >> "$GITHUB_STEP_SUMMARY"
